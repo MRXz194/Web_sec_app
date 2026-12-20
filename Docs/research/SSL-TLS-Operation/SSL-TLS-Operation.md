@@ -159,7 +159,7 @@ Client nhận và giải mã loạt bản tin trên, xác thực chuỗi chứng
 
 Sau khi kết nối đã thông suốt, Server có thể gửi bản tin NewSessionTicket (được mã hóa bằng Application Key) để cấp vé phiên cho các lần kết nối lại (Resumption / 0-RTT), hoặc hai bên có thể trao đổi KeyUpdate để xoay vòng khóa ứng dụng định kỳ.
 
-![Hình 3.1: Sơ đồ tuần tự TLS 1.3 Full Handshake (1-RTT). Ký hiệu {...} là mã hóa bằng Handshake Key, [...] bằng Application Key.](images/hinh_3_1_tls13_full_handshake.png)
+![Hình 3.1: Sơ đồ tuần tự TLS 1.3 Full Handshake (1-RTT). Ký hiệu ngoặc nhọn là mã hóa bằng Handshake Key, ngoặc vuông là mã hóa bằng Application Key.](images/hinh_3_1_tls13_full_handshake.png)
 
 *Hình 3.1: Sơ đồ tuần tự TLS 1.3 Full Handshake (1-RTT). Ký hiệu {...} là mã hóa bằng Handshake Key, [...] bằng Application Key.*
 
@@ -267,7 +267,7 @@ TLS Record Protocol là tầng trực tiếp thực hiện đóng gói và bảo
 
 ### 7.2. So sánh cơ chế bảo vệ cũ (MAC-then-Encrypt) và hiện đại (AEAD)
 
-- **MAC-then-Encrypt (chế độ CBC cũ trên TLS 1.2):** Tính MAC trước → nối MAC vào sau plaintext → thêm padding cho tròn bội số 16 byte → mã hóa AES-CBC. Cơ chế này tồn tại lỗ hổng kinh điển Padding Oracle (POODLE, Lucky 13) vì bên nhận giải mã xong mới kiểm tra padding và MAC; sự chênh lệch vài micro-giây khi kiểm tra hoặc thông báo lỗi khác nhau giúp kẻ tấn công giải mã từng byte bản rõ.
+- **MAC-then-Encrypt (chế độ CBC cũ trên TLS 1.2):** Tính MAC trước → nối MAC vào sau plaintext → thêm padding cho tròn bội số khối → mã hóa AES-CBC. Cơ chế này tồn tại nhiều biến thể Padding Oracle khác nhau: (1) **SSL 3.0 POODLE (CVE-2014-3566)** khai thác việc đặc tả SSL 3.0 không xác minh nội dung các byte padding trước byte cuối, tạo oracle tất định xác suất 1/256 (không cần kênh kề thời gian); (2) **TLS POODLE (CVE-2014-8730)** xảy ra trên các máy chủ TLS 1.0–1.2 cài đặt thiếu kiểm tra toàn bộ byte padding; và (3) **Lucky 13 (CVE-2013-0169)** khai thác chênh lệch thời gian vài micro-giây khi tính HMAC trên độ dài thay đổi sau giải mã. Trong TLS 1.2, tiện ích **Encrypt-then-MAC (RFC 7366)** giúp giảm thiểu các lỗ hổng này khi bắt buộc phải dùng CBC, nhưng giải pháp chuẩn vẫn là loại bỏ hoàn toàn CBC.
 - **AEAD — Authenticated Encryption with Associated Data (bắt buộc ở TLS 1.3):** Các thuật toán như AES-GCM (tối ưu trên CPU có tập lệnh phần cứng AES-NI) và ChaCha20-Poly1305 (tối ưu trên điện thoại ARM/IoT không có AES-NI) kết hợp mã hóa và tính thẻ xác thực toàn vẹn (Authentication Tag 16 bytes) trong một phép toán nguyên tử. Khi giải mã, thẻ xác thực được kiểm tra trước/đồng thời — nếu sai 1 bit, gói tin bị từ chối ngay lập tức.
 
 ### 7.3. Cơ chế tạo Nonce duy nhất từ Sequence Number
@@ -339,12 +339,12 @@ TLS 1.3 (RFC 8446) khai tử Session ID kiểu cũ và cơ chế RFC 5077, hợp
 ### 10.2. Cơ chế hoạt động của 0-RTT
 
 - **1. Điều kiện tiên quyết:** Trong phiên trước, Server gửi NewSessionTicket có gắn extension early_data quy định max_early_data_size (số byte tối đa được phép gửi sớm).
-- **2. Gửi gói 0-RTT (Flight 1):** Client tính Early Secret chỉ từ PSK, dẫn xuất client_early_traffic_secret, rồi gửi liền một mạch: ClientHello (gồm pre_shared_key, early_data, psk_binder, kèm key_share để nâng cấp PFS cho các gói sau) + Application Data đã mã hóa + EndOfEarlyData.
-- **3. Xử lý phía Server:** Nếu chấp nhận 0-RTT, Server giải mã ticket, kiểm tra psk_binder, khôi phục client_early_traffic_secret để đọc ngay early_data và xác nhận lại bằng extension early_data trong EncryptedExtensions. Nếu từ chối, Server bỏ qua dữ liệu 0-RTT và tiếp tục bắt tay 1-RTT bình thường.
+- **2. Gửi gói 0-RTT (Flight 1):** Client tính Early Secret chỉ từ PSK, dẫn xuất `client_early_traffic_secret`, rồi gửi liền trong Flight 1: ClientHello (gồm `pre_shared_key`, `early_data`, `psk_binder`, kèm `key_share` để nâng cấp PFS cho các gói sau) + Application Data đã mã hóa (chưa gửi `EndOfEarlyData` ở bước này).
+- **3. Xử lý phía Server & Kết thúc luồng 0-RTT:** Nếu chấp nhận 0-RTT, Server giải mã ticket, kiểm tra `psk_binder`, khôi phục `client_early_traffic_secret` để đọc ngay `early_data` và xác nhận lại bằng extension `early_data` trong `{EncryptedExtensions}`, sau đó gửi tiếp `{Finished}`. Theo RFC 8446 §2.3 & §4.5, **chỉ sau khi nhận được `{EncryptedExtensions}` xác nhận chấp nhận `early_data` và `{Finished}` của Server**, Client mới gửi bản tin `EndOfEarlyData` (được mã hóa bằng chính **`client_early_traffic_secret` / `Early Secret`** để báo hiệu Server chuyển khóa giải mã sang Handshake Key) ngay trước `{Finished}` của Client; nếu Server từ chối 0-RTT, Client bỏ qua dữ liệu sớm và tuyệt đối không gửi `EndOfEarlyData`.
 
 ![Hình 10.1: Luồng thiết lập và truyền dữ liệu 0-RTT trong TLS 1.3.](images/hinh_10_1_0rtt_tls13.png)
 
-*Hình 10.1: Luồng thiết lập và truyền dữ liệu 0-RTT trong TLS 1.3.*
+*Hình 10.1: Luồng thiết lập và truyền dữ liệu 0-RTT trong TLS 1.3. (Lưu ý kỹ thuật theo RFC 8446 §2.3 & §4.5: bản tin `EndOfEarlyData` ở cuối luồng 0-RTT được mã hóa bằng **`client_early_traffic_secret` (`Early Secret`)** chứ không phải `Handshake Key` như ký hiệu ngoặc nhọn xanh trên hình.)*
 
 ### 10.3. Nguy cơ Replay Attack (Tấn công phát lại) và giới hạn của 0-RTT
 

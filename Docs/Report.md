@@ -423,11 +423,15 @@ Email submission protects only the first hop [[27]][rfc8314]. In OpenVPN, TLS pr
 
 ### 5.1.2 One-way and mutual TLS
 
-![The browser verifies the website's certificate and proof of private key possession before sending an encrypted request.](SSL-TLS-Applications-Security/images/fig04_one_way_tls.png)
+![The browser verifies the website's certificate and proof of private key possession before sending an encrypted request.](research/SSL-TLS-Applications-Security/images/fig04_one_way_tls.png)
 
 *Figure 5.1. In one-way TLS, only the portal presents a certificate. The student signs in separately.*
 
-The portal reserves seats through an internal API. With [mutual TLS (mTLS)](SSL-TLS-Applications-Security/images/fig05_mutual_tls.png), each service verifies the other's certificate and proof of private key ownership [[6]][rfc9846].
+The portal reserves seats through an internal API. With mutual TLS (mTLS), each service verifies the other's certificate and proof of private key ownership [[6]][rfc9846].
+
+![Both client and server services exchange certificates and prove private key possession before sending encrypted requests.](research/SSL-TLS-Applications-Security/images/fig05_mutual_tls.png)
+
+*Figure 5.1b. Mutual TLS authentication flow (the diagram illustrates `Orders service` and `Inventory service` as an example of the same mutual verification used between the portal and course service).*
 
 Under Zero Trust, a shared network grants no automatic access [[29]][nist207]. The course service lets the portal reserve seats but limits the reporting service to reading seat counts.
 
@@ -520,6 +524,45 @@ An HTTP redirect takes effect only after the browser has sent a request. HSTS le
 The public portal should prefer TLS 1.3. If older clients require TLS 1.2, use a cipher suite that pairs ECDHE with AES-GCM [[13]][rfc9325]. Both the browser and the proxy should verify the identity of the server they contact. The course service should reject registration requests sent as early data [[26]][rfc8470].
 
 The local website brings these distinctions back to the login form. The HTTP and HTTPS comparison tests whether a network observer can read the credentials. The cases in Table 3.3 test whether the client can authenticate the server. Neither test establishes that the application enforces access rules correctly.
+
+<div style="break-before: page; page-break-before: always;"></div>
+
+## References
+
+1. Cloudflare. *What is SSL?* Learning Center. <https://www.cloudflare.com/learning/ssl/what-is-ssl/>
+2. MDN contributors (2026). *Transport Layer Security (TLS).* MDN Web Docs. <https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Transport_Layer_Security>
+3. OpenSSL Project. *openssl-req.* OpenSSL 3.5 Documentation. <https://docs.openssl.org/3.5/man1/openssl-req/>
+4. Mozilla Support (2026). *What do the security warning codes mean?* Firefox Help. <https://support.mozilla.org/en-US/kb/what-does-your-connection-is-not-secure-mean>
+5. P. Saint-Andre and R. Salz (2023). *Service Identity in TLS.* RFC 9525, Section 6. <https://www.rfc-editor.org/rfc/rfc9525.html#section-6>
+6. E. Rescorla (2026). *The Transport Layer Security (TLS) Protocol Version 1.3.* RFC 9846. <https://www.rfc-editor.org/rfc/rfc9846.html>
+7. S. Turner and T. Polk (2011). *Prohibiting Secure Sockets Layer (SSL) Version 2.0.* RFC 6176. <https://www.rfc-editor.org/rfc/rfc6176.html>
+8. A. Freier, P. Karlton and P. Kocher (2011). *The Secure Sockets Layer (SSL) Protocol Version 3.0.* RFC 6101. <https://www.rfc-editor.org/rfc/rfc6101.html>
+9. R. Barnes, M. Thomson, A. Pironti and A. Langley (2015). *Deprecating Secure Sockets Layer Version 3.0.* RFC 7568. <https://www.rfc-editor.org/rfc/rfc7568.html>
+10. T. Dierks and C. Allen (1999). *The TLS Protocol Version 1.0.* RFC 2246. <https://www.rfc-editor.org/rfc/rfc2246.html>
+11. K. Moriarty and S. Farrell (2021). *Deprecating TLS 1.0 and TLS 1.1.* RFC 8996. <https://www.rfc-editor.org/rfc/rfc8996.html>
+12. T. Dierks and E. Rescorla (2008). *The Transport Layer Security (TLS) Protocol Version 1.2.* RFC 5246. <https://www.rfc-editor.org/rfc/rfc5246.html>
+13. Y. Sheffer, P. Saint-Andre and T. Fossati (2022). *Recommendations for Secure Use of Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS).* RFC 9325. <https://www.rfc-editor.org/rfc/rfc9325.html>
+14. E. Rescorla (2018). *The Transport Layer Security (TLS) Protocol Version 1.3.* RFC 8446. <https://www.rfc-editor.org/rfc/rfc8446.html>
+15. M. Thomson and S. Turner (2021). *Using TLS to Secure QUIC.* RFC 9001. <https://www.rfc-editor.org/rfc/rfc9001.html>
+16. E. Rescorla, H. Tschofenig and N. Modadugu (2022). *The Datagram Transport Layer Security (DTLS) Protocol Version 1.3.* RFC 9147. <https://www.rfc-editor.org/rfc/rfc9147.html>
+17. M. Bishop (2022). *HTTP/3.* RFC 9114. <https://www.rfc-editor.org/rfc/rfc9114.html>
+18. Y. Nir, S. Josefsson and M. Pegourie-Gonnard (2018). *Elliptic Curve Cryptography (ECC) Cipher Suites for Transport Layer Security (TLS) Versions 1.2 and Earlier.* RFC 8422. <https://www.rfc-editor.org/rfc/rfc8422.html>
+19. E. Rescorla (2008). *TLS Elliptic Curve Cipher Suites with SHA-256/384 and AES Galois Counter Mode (GCM).* RFC 5289. <https://www.rfc-editor.org/rfc/rfc5289.html>
+20. N. Aviram (2026). *Deprecating Obsolete Key Exchange Methods in TLS 1.2 and DTLS 1.2.* RFC 10015. <https://www.rfc-editor.org/rfc/rfc10015.html>
+21. D. Cooper et al. (2008). *Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile.* RFC 5280. <https://www.rfc-editor.org/rfc/rfc5280.html>
+22. S. Santesson et al. (2013). *X.509 Internet Public Key Infrastructure Online Certificate Status Protocol - OCSP.* RFC 6960. <https://www.rfc-editor.org/rfc/rfc6960.html>
+23. Let's Encrypt (2025). *Certificates for localhost.* <https://letsencrypt.org/docs/certificates-for-localhost/>
+24. W. Eddy (2022). *Transmission Control Protocol (TCP).* RFC 9293. <https://www.rfc-editor.org/rfc/rfc9293.html#section-3.5>
+25. J. Salowey, H. Zhou, P. Eronen and H. Tschofenig (2008). *Transport Layer Security (TLS) Session Resumption without Server-Side State.* RFC 5077. <https://www.rfc-editor.org/rfc/rfc5077.html>
+26. M. Thomson, M. Nottingham and W. Tarreau (2018). *Using Early Data in HTTP.* RFC 8470. <https://www.rfc-editor.org/rfc/rfc8470.html>
+27. K. Moore and C. Newman (2018). *Cleartext Considered Obsolete: Use of Transport Layer Security (TLS) for Email Submission and Access.* RFC 8314. <https://www.rfc-editor.org/rfc/rfc8314.html>
+28. OpenVPN. *OpenVPN 2.6 Manual.* Control and data channels. <https://openvpn.net/community-docs/community-articles/openvpn-2-6-manual/>
+29. S. Rose, O. Borchert, S. Mitchell and S. Connelly (2020). *Zero Trust Architecture.* NIST SP 800-207. <https://csrc.nist.gov/pubs/sp/800/207/final>
+30. NIST (2020). *Securing Web Transactions: TLS Server Certificate Management.* NIST SP 1800-16. <https://csrc.nist.gov/pubs/sp/1800/16/final>
+31. E. Rescorla, K. Oku, N. Sullivan and C. A. Wood (2026). *TLS Encrypted Client Hello.* RFC 9849. <https://www.rfc-editor.org/rfc/rfc9849.html>
+32. B. Campbell and M. Bishop (2023). *Client-Cert HTTP Header Field.* RFC 9440. <https://www.rfc-editor.org/rfc/rfc9440.html>
+33. Y. Sheffer, R. Holz and P. Saint-Andre (2015). *Summarizing Known Attacks on Transport Layer Security (TLS) and Datagram TLS (DTLS).* RFC 7457. <https://www.rfc-editor.org/rfc/rfc7457.html>
+34. J. Hodges, C. Jackson and A. Barth (2012). *HTTP Strict Transport Security (HSTS).* RFC 6797. <https://www.rfc-editor.org/rfc/rfc6797.html>
 
 [ssl]: https://www.cloudflare.com/learning/ssl/what-is-ssl/ "Cloudflare. What is SSL? Learning Center."
 [tls]: https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Transport_Layer_Security "MDN contributors (2026). Transport Layer Security (TLS). MDN Web Docs."

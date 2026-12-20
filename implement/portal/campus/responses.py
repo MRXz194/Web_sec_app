@@ -47,6 +47,9 @@ def audit(response):
             "Cache-Control": "no-store",
             "X-Branch": branch,
             "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; form-action 'self'",
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "strict-origin-when-cross-origin",
         }
     )
 

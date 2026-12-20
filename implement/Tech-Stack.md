@@ -12,4 +12,7 @@
 | Truy cập dữ liệu và quản lý lược đồ | SQLAlchemy 2.0, Psycopg 3, psql với `database/upgrade.sql` |
 | Chứng chỉ và giao thức | OpenSSL 3.5, HTTPS, TLS 1.2, TLS 1.3, mTLS |
 | Kiểm thử ứng dụng | pytest, Flask test client, Playwright, Docker Compose riêng |
+| Đánh giá cấu hình TLS/SSL | testssl.sh |
+| Xác minh PoC và xử lý kết quả | curl, jq |
+| Phân tích lưu lượng mạng | Wireshark / tshark |
 | Quản lý mã nguồn | Git, GitHub |

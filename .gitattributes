@@ -1,0 +1,23 @@
+# Normalize line endings across Windows + WSL 2
+* text=auto
+
+# Force LF on Linux/Docker scripts, configs, Python, and repo dotfiles
+*.sh text eol=lf
+*.conf text eol=lf
+*.cnf text eol=lf
+Dockerfile* text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
+.env.example text eol=lf
+.editorconfig text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+
+# Binary assets
+*.png binary
+*.svg binary
+*.ico binary
+*.jpg binary

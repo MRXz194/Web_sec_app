@@ -6,7 +6,7 @@ mkdir secrets
 cd secrets
 mkdir web db portal_a portal_b
 issue() {
-    openssl req -new -newkey rsa:3072 -noenc -subj "/CN=$2" \
+    MSYS_NO_PATHCONV=1 openssl req -new -newkey rsa:3072 -noenc -subj "/CN=$2" \
         -keyout "$1/key.pem" -out "$1/request.csr" 2>/dev/null
 }
 issue web localhost

@@ -207,5 +207,5 @@ Trong lab riêng, ghi Q1, chạy `MODE=demo docker compose -f infra/compose.yaml
 | DATA-02 | DB02, mới bao phủ phần gửi lại |
 | DATA-03 | DB05 |
 
-Hủy đăng ký, kiểm tra trùng lịch và nút đặt lại dữ liệu chưa có trong ứng dụng. Không tính ba chức năng này vào tổng số ca.
+Ba chức năng *Hủy đăng ký*, *kiểm tra trùng lịch* và *đặt lại dữ liệu IT303* đã được triển khai và kiểm thử trong bộ tự động hóa mới (`test_roles.py`, `test_rules.py`); bảng 34 ca ở `Test-Run.csv` giữ phạm vi đối chiếu ban đầu trước khi mở rộng.
 

@@ -1,5 +1,6 @@
 """Create the initial lab account once, never overwrite an existing password."""
 
+import os
 import secrets
 import subprocess
 from pathlib import Path
@@ -7,11 +8,11 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 password = secrets.token_urlsafe(18)
 path = root / "secrets/admin.local.md"
-with path.open("x", encoding="utf8") as file:
-    path.chmod(0o600)
+fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+with os.fdopen(fd, "w", encoding="utf8") as file:
     file.write(f"ADMIN\n{password}\n")
-query = f"""INSERT INTO student(student_code,full_name,role,password_hash)
-VALUES ('ADMIN','Quản trị viên','admin',crypt('{password}',gen_salt('bf',11)))
+query = """INSERT INTO student(student_code,full_name,role,password_hash)
+VALUES ('ADMIN','Quản trị viên','admin',crypt(:'pw',gen_salt('bf',11)))
 ON CONFLICT DO NOTHING RETURNING student_code;"""
 result = subprocess.run(
     [
@@ -26,6 +27,8 @@ result = subprocess.run(
         "db",
         "psql",
         "-XAtq",
+        "-v",
+        f"pw={password}",
         "-d",
         "campus",
     ],

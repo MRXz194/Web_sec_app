@@ -1,0 +1,4 @@
+FROM nginx:1.26-bookworm
+
+ENV OPENSSL_CONF=/etc/ssl/openssl-legacy.cnf
+COPY openssl-legacy.cnf /etc/ssl/openssl-legacy.cnf

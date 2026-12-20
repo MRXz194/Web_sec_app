@@ -26,13 +26,21 @@ services:
       retries: 20
   portal_a:
     <<: *portal
-    environment: {BRANCH: portal_a, SOCKET_GROUP: "101", MODE: "${MODE:-portal}"}
+    environment:
+      BRANCH: portal_a
+      SOCKET_GROUP: "101"
+      MODE: "${MODE:-portal}"
+      PORTAL_ORIGIN: "${PORTAL_ORIGIN:-https://localhost}"
     volumes:
       - socket_a:/socket
       - ../secrets/portal_a:/cert:ro
   portal_b:
     <<: *portal
-    environment: {BRANCH: portal_b, SOCKET_GROUP: "1", MODE: "${MODE:-portal}"}
+    environment:
+      BRANCH: portal_b
+      SOCKET_GROUP: "1"
+      MODE: "${MODE:-portal}"
+      PORTAL_ORIGIN: "${PORTAL_ORIGIN:-https://localhost}"
     volumes:
       - socket_b:/socket
       - ../secrets/portal_b:/cert:ro
@@ -57,7 +65,7 @@ services:
     image: haproxy:3.4
     depends_on: [nginx, apache]
     networks: [web]
-    ports: ["127.0.0.1:80:80", "127.0.0.1:443:443"]
+    ports: ["127.0.0.1:${CAMPUS_HTTP_PORT:-80}:80", "127.0.0.1:${CAMPUS_HTTPS_PORT:-443}:443"]
     volumes:
       - ./${MODE:-portal}.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
       - ../secrets/web/cert.pem:/localhost.pem:ro

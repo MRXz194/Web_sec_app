@@ -1,0 +1,99 @@
+services:
+  portal:
+    build:
+      context: ./app
+    environment:
+      APP_SECRET_KEY: "${APP_SECRET_KEY:-change-me-local-dev-only}"
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - lab_net
+
+  nginx-baseline:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile.baseline
+    ports:
+      - "${NGINX_BASELINE_PORT:-8443}:443"
+      - "${HTTP_DEMO_PORT:-8080}:80"
+    volumes:
+      - ./nginx/baseline.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs/out:/etc/nginx/certs:ro
+    depends_on:
+      portal:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/443'"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - lab_net
+
+  apache-baseline:
+    build:
+      context: ./apache
+    environment:
+      OPENSSL_CONF: /etc/ssl/openssl-legacy.cnf
+    ports:
+      - "${APACHE_BASELINE_PORT:-8444}:443"
+    volumes:
+      - ./apache/baseline.conf:/usr/local/apache2/conf/extra/site.conf:ro
+      - ./certs/out:/usr/local/apache2/certs:ro
+    depends_on:
+      portal:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/443'"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - lab_net
+
+  nginx-hardened:
+    image: nginx:1.26-bookworm
+    ports:
+      - "${NGINX_HARDENED_PORT:-9443}:443"
+    volumes:
+      - ./nginx/hardened.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs/out:/etc/nginx/certs:ro
+    depends_on:
+      portal:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/443'"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - lab_net
+
+  apache-hardened:
+    build:
+      context: ./apache
+    ports:
+      - "${APACHE_HARDENED_PORT:-9444}:443"
+    volumes:
+      - ./apache/hardened.conf:/usr/local/apache2/conf/extra/site.conf:ro
+      - ./certs/out:/usr/local/apache2/certs:ro
+    depends_on:
+      portal:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/443'"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - lab_net
+
+networks:
+  lab_net:
+    driver: bridge

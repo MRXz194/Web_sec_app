@@ -1,6 +1,66 @@
-# AGENTS.md — Clean Code & Secure Web Application Engineering Standard
+# AGENTS.md — Repository, Pentest Lab & Secure Engineering Rules
 
-## 1. Role and Objective
+This repository supports two closely related university course deliverables around SSL/TLS and HTTPS web servers. Read these rules before editing any file or running any lab/scan command.
+
+---
+
+## Part I — Dual Course Scope, Lab Execution & Pentest Integrity
+
+### 1. Dual Course Scope (Web Security vs. Pentest)
+
+- **Web Security deliverable** (`Docs/Report.md`, `Docs/research/layout.md`, `implement/System-Design.md`, `implement/infra/compose.yaml`, `implement/portal/`, `implement/web/`, `implement/database/`):
+  Focuses on TLS architecture, cryptography, X.509 trust/SAN validation, and the Student Portal HTTPS architecture (HAProxy TCP passthrough, Nginx + Apache, Flask, PostgreSQL mTLS).
+- **Pentest deliverable** (`Docs/Pentest-Report.md`, `Docs/Pentest-Rules-of-Engagement.md`, `implement/Pentest-Testssl.md`, `implement/compose.yaml`, `implement/infra/pentest/`):
+  Focuses on **"TLS/SSL Configuration Assessment of Web Servers with testssl.sh"** across two complementary lab topologies:
+  1. **Isolated Baseline vs. Hardened Lab (`implement/compose.yaml`)**:
+     Evaluates intentionally misconfigured **baseline** vs. **hardened** profiles on Nginx and Apache using independent target ports:
+     - `nginx-baseline`: `https://localhost:8443` (and HTTP baseline `http://localhost:8080`)
+     - `apache-baseline`: `https://localhost:8444`
+     - `nginx-hardened`: `https://localhost:9443`
+     - `apache-hardened`: `https://localhost:9444`
+  2. **Web-Sec Portal Automation & L1/L2/L3 Assessment (`implement/infra/compose.yaml` + `implement/infra/pentest/run.py`)**:
+     Assesses the live Student Portal containers directly via their Docker network container IPs (`--ip <container_ip>` against `nginx` and `apache` on `campus_web`), cross-checks `lb`, runs L3 HTTP/cookie/redirect checks (`checks.py`), and validates PostgreSQL mTLS (`db:5432`).
+- **Do NOT scan HAProxy `:443` round-robin as a primary `testssl.sh` attribution target:**
+  In `implement/System-Design.md`, HAProxy `:443` distributes new TCP connections across Nginx and Apache. Because `testssl.sh` opens dozens to hundreds of TCP connections per scan, scanning a shared round-robin `:443` listener interleaves Nginx and Apache probes and corrupts results. Always scan each web server profile directly on its dedicated port (`implement/compose.yaml`) or direct container IP (`implement/infra/pentest/run.py`).
+
+### 2. Windows & WSL 2 Execution Rules
+
+- **Never run Docker Compose, Unix-socket volumes, private keys, or `testssl.sh` scripts directly from `/mnt/c/...` paths with spaces (e.g., `/mnt/c/Users/.../pentest prj/Web_sec_app`).**
+  Windows NTFS (`drvfs`) mounts report `0777` file permissions (breaking `chmod 600` on private keys), fail on Unix domain sockets, and expose unquoted-space bugs. Always work from a WSL 2 `ext4` directory (such as `~/projects/Web_sec_app`) for runtime execution.
+- **Quote all path variables in shell scripts** (`"$VAR"`).
+- **Enforce LF (`\n`) line endings** on all `*.sh`, `*.conf`, `*.cnf`, `Dockerfile*`, `*.yml`, `*.yaml`, `*.py`, `.env.example`, `.editorconfig`, and `.gitattributes` files. Never introduce CRLF (`\r\n`).
+
+### 3. Valid `testssl.sh` CLI Rules
+
+- Use **ONLY valid `testssl.sh` flags**:
+  - Target SNI + explicit IP decoupling: `testssl.sh --ip=127.0.0.1 https://localhost:8443`
+  - Local lab CA verification: `--add-ca path/to/ca.crt`
+  - Assessment flags: `-p` (protocols), `-s` (cipher categories), `-S` (server defaults), `-P` (server preference), `-E` / `-e` (ciphers per proto / all ciphers), `-f` (PFS), `-U` (vulnerabilities), `-h` / `-H` (HTTP security headers), `--assume-http` (force HTTP checks in `testssl.sh` 3.2+), `-oA <prefix>` (output all formats: JSON/HTML/CSV/log)
+- **NEVER use `--sni` or `--servername` with `testssl.sh`:**
+  Neither flag exists in `testssl.sh` (`-servername` belongs to `openssl s_client`). Use `--ip=<ip> https://<hostname>:<port>` instead.
+- **OpenSSL 3.x baseline rule:**
+  Modern Debian/Ubuntu OpenSSL 3.x (`SECLEVEL=2`) disables TLS 1.0/1.1 and weak CBC/RSA ciphers by default. Baseline vulnerable targets in `implement/nginx/` and `implement/apache/` must load their `openssl-legacy.cnf` (`@SECLEVEL=0`, `MinProtocol = None`) so vulnerable protocols/ciphers are actually served and testable.
+
+### 4. Evidence Integrity & Authorized Scope
+
+- **Never fabricate Phase 3 data or test outputs.**
+  Do not invent `testssl.sh` logs, cipher lists, OpenSSL outputs, timestamps, latency metrics, or CVSS calculations before executing the actual lab. Keep unverified fields explicitly marked as pending (`[Chờ đo thực tế]` / `Chưa đo`), and update them strictly from captured raw `-oA` outputs.
+- **Authorized targets only:**
+  Only scan local lab endpoints (`localhost` / `127.0.0.1` / local Docker lab containers defined in `Docs/Pentest-Rules-of-Engagement.md`). Never run `testssl.sh` against external university portals, third-party domains, or production servers without explicit written authorization.
+- **Never commit secrets or raw generated artifacts:**
+  Keep `*.key`, `*.pem`, `*.crt`, `*.csr`, `*.srl`, `.env`, `/implement/secrets/`, `/implement/certs/out/`, `/implement/pentest/`, and `/implement/pentest-results/raw/` out of Git.
+
+### 5. Preserving Leader & Team Documents
+
+- **Preserve existing leader documents (`Docs/Report.md` Ch. 1–5, `Docs/research/layout.md`, `Docs/research/notes.md`, `implement/System-Design.md`) unless explicitly scoped to edit them.**
+- When adding to `Docs/Report.md`, follow `Docs/research/notes.md` (note: `1. Introduction` body text must remain strictly 300 words; maintain consistent numbering and visible references).
+- Keep all internal markdown links, image embeds (`![]()`), and relative paths valid from the file's directory.
+
+---
+
+## Part II — Clean Code & Secure Web Application Engineering Standard
+
+### 1. Role and Objective
 
 Act as a Senior Software Engineer and Application Security Engineer.
 
@@ -18,7 +78,7 @@ Every implementation must prioritize:
 
 Never sacrifice security or correctness for development speed.
 
-## 2. Engineering References
+### 2. Engineering References
 
 Follow applicable guidance from:
 
@@ -34,7 +94,7 @@ Treat OWASP ASVS Level 2 as a proposed baseline for applications processing sens
 
 Never invent security requirement identifiers or claim compliance without verification.
 
-## 3. Repository Discovery
+### 3. Repository Discovery
 
 Before modifying code:
 
@@ -50,7 +110,7 @@ Before modifying code:
 
 Do not assume a framework, database, or architecture without inspecting the repository.
 
-## 4. CC-01: Naming Conventions
+### 4. CC-01: Naming Conventions
 
 Use concise, meaningful English names.
 
@@ -74,7 +134,7 @@ Examples:
 - SecurityEvent
 - EventNormalizer
 
-## 5. CC-02: Code Complexity
+### 5. CC-02: Code Complexity
 
 - Prefer simple and explicit implementations.
 - Apply the Single Responsibility Principle.
@@ -89,7 +149,7 @@ Examples:
 
 Treat long functions, deeply nested conditions, and high cyclomatic complexity as review signals rather than arbitrary reasons to split code.
 
-## 6. CC-03: Architecture
+### 6. CC-03: Architecture
 
 - Respect existing architectural boundaries.
 - Separate presentation, business logic, security controls, and data access.
@@ -103,7 +163,7 @@ Treat long functions, deeply nested conditions, and high cyclomatic complexity a
 
 Preserve existing API contracts unless changes are explicitly approved.
 
-## 7. CC-04: Maintainability
+### 7. CC-04: Maintainability
 
 - Write self-explanatory code.
 - Explain design decisions and security assumptions in comments.
@@ -114,7 +174,7 @@ Preserve existing API contracts unless changes are explicitly approved.
 - Avoid unrelated refactoring.
 - Keep changes small and reviewable.
 
-## 8. SEC-01: Input and Output Security
+### 8. SEC-01: Input and Output Security
 
 Treat all external input as untrusted.
 
@@ -131,7 +191,7 @@ Treat all external input as untrusted.
 
 Never concatenate untrusted input into executable commands or database statements.
 
-## 9. SEC-02: Authentication and Authorization
+### 9. SEC-02: Authentication and Authorization
 
 - Enforce authorization on the server.
 - Apply deny-by-default access policies.
@@ -147,7 +207,7 @@ Never concatenate untrusted input into executable commands or database statement
 
 Never disable authentication or authorization to make tests pass.
 
-## 10. SEC-03: Data Protection
+### 10. SEC-03: Data Protection
 
 - Never hardcode passwords, tokens, API keys, or private keys.
 - Use approved secret management mechanisms.
@@ -162,7 +222,7 @@ Never disable authentication or authorization to make tests pass.
 
 Never disable TLS verification as a workaround.
 
-## 11. SEC-04: API Security
+### 11. SEC-04: API Security
 
 - Validate request and response schemas.
 - Enforce authorization for protected endpoints.
@@ -177,7 +237,7 @@ Never disable TLS verification as a workaround.
 
 Never rely exclusively on frontend validation or hidden UI elements for security.
 
-## 12. SEC-05: Error Handling and Security Logging
+### 12. SEC-05: Error Handling and Security Logging
 
 - Handle errors explicitly.
 - Never silently ignore unexpected exceptions.
@@ -192,7 +252,7 @@ Never rely exclusively on frontend validation or hidden UI elements for security
 
 Distinguish authentication failures, authorization failures, validation failures, and internal errors.
 
-## 13. SEC-06: Dependency and Supply Chain Security
+### 13. SEC-06: Dependency and Supply Chain Security
 
 - Prefer maintained and trusted dependencies.
 - Avoid unnecessary third-party packages.
@@ -205,28 +265,7 @@ Distinguish authentication failures, authorization failures, validation failures
 
 Request approval before major dependency upgrades or infrastructure changes.
 
-## 14. Security Analytics Application Rules
-
-For security monitoring, event correlation, and log analysis components:
-
-- Treat collected logs and event payloads as untrusted data.
-- Preserve original evidence and provenance.
-- Separate raw events from normalized events.
-- Use explicit and versioned normalization schemas.
-- Preserve source identifiers and timestamps.
-- Distinguish missing, invalid, and unknown values.
-- Make event processing deterministic where practical.
-- Keep detection rules separate from application infrastructure.
-- Document similarity metrics and their assumptions.
-- Validate graph nodes and relationships.
-- Prevent unauthorized access to security telemetry.
-- Bound ingestion, parsing, storage, and query resources.
-- Never silently discard malformed events.
-- Use synthetic or sanitized data in tests.
-
-Do not fabricate detection results, confidence scores, or security findings.
-
-## 15. QA-01: Testing and Verification
+### 14. QA-01: Testing and Verification
 
 Add or update tests for changed behavior.
 
@@ -258,35 +297,35 @@ Report unavailable tools and failed checks.
 
 Never weaken tests or security controls to obtain passing results.
 
-## 16. DEV-01: Development Workflow
+### 15. DEV-01: Development Workflow
 
 For every non-trivial task:
 
-### Phase 1 — Analyze
+#### Phase 1 — Analyze
 
 Understand the requirements, architecture, constraints, and affected components.
 
-### Phase 2 — Plan
+#### Phase 2 — Plan
 
 Describe the proposed changes, security implications, affected files, and verification approach.
 
-### Phase 3 — Implement
+#### Phase 3 — Implement
 
 Make the smallest complete change that satisfies the approved requirements.
 
-### Phase 4 — Verify
+#### Phase 4 — Verify
 
 Run relevant tests and inspect the resulting changes.
 
-### Phase 5 — Review
+#### Phase 5 — Review
 
 Review correctness, security, maintainability, and unintended side effects.
 
-### Phase 6 — Report
+#### Phase 6 — Report
 
 Summarize changes, verification results, limitations, and remaining risks.
 
-## 17. Prohibited Actions
+### 16. Prohibited Actions
 
 Never:
 
@@ -302,7 +341,7 @@ Never:
 - Deploy to production without approval.
 - Rewrite the entire application without explicit authorization.
 
-## 18. Code Review Rules
+### 17. Code Review Rules
 
 Flag changes that introduce:
 
@@ -330,7 +369,7 @@ For each finding, provide:
 
 Distinguish confirmed findings from suspected issues.
 
-## 19. Definition of Done
+### 18. Definition of Done
 
 A task is complete only when:
 
@@ -343,7 +382,7 @@ A task is complete only when:
 - Documentation reflects behavioral changes.
 - Remaining risks and limitations are disclosed.
 
-## 20. Final Response Format
+### 19. Final Response Format
 
 Report results using:
 
@@ -359,7 +398,7 @@ Use concise technical English for code, identifiers, comments, and technical doc
 
 Use Vietnamese for user-facing explanations unless requested otherwise.
 
-## References
+### References
 
 - https://asvs.owasp.org/
 - https://cheatsheetseries.owasp.org/

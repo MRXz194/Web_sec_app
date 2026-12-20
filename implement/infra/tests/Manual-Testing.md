@@ -26,7 +26,7 @@ Ví dụ minh họa cho F01 — “POST /login trả 303, GET /dashboard trả 2
 Từ thư mục repo trong Ubuntu WSL, chạy các lệnh dưới đây. Nếu chưa dựng hệ thống, xem [hướng dẫn cài đặt](../README.md) trước.
 
 ```bash
-cd /mnt/c/Web_sec_app/implement
+cd ~/projects/Web_sec_app/implement   # chạy trong WSL 2 ext4 (tránh /mnt/c/... chứa dấu cách và NTFS 0777)
 dc() { docker compose -f infra/compose.yaml "$@"; }
 dc ps
 dc logs --tail 12 lb

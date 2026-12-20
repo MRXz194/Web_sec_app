@@ -241,6 +241,8 @@ BEAST (CVE-2011-3389) was disclosed in September 2011. It exposed a protocol wea
 
 *Figure 10. The protocol choice determines whether the connection can use CBC with a predictable IV.*
 
+> **Scope note:** Although Figure 10 abbreviates the condition as "Legacy CBC", BEAST (CVE-2011-3389) applies strictly to **SSL 3.0 and TLS 1.0**, where CBC chained the previous record's last ciphertext block as the next IV. TLS 1.1 and TLS 1.2 generate an explicit random IV for every record and are immune to BEAST. Modern browsers also mitigated BEAST client-side via `1/(n-1)` record splitting, though disabling TLS 1.0 remains mandatory.
+
 Disable TLS 1.0 and SSL 3.0. Prefer TLS 1.3. Where compatibility still requires TLS 1.2, use cipher suites that provide authenticated encryption. Check which protocol versions each proxy and gateway actually negotiates as part of the rollout.
 
 ---
@@ -295,8 +297,6 @@ Start by identifying the peers on each network hop and finding every point where
 
 # References
 
-**Review method.** On 11 December 2026, the review checked protocol behavior against IETF RFCs, deployment guidance against IETF and NIST publications, and the three historical cases against original disclosures and CVE records.
-
 ## Standards and deployment guidance
 
 - TLS versions. RFC 2246 (TLS 1.0, 1999), RFC 5246 (TLS 1.2, 2008), RFC 8446 (TLS 1.3, 2018), and RFC 9846 (updated TLS 1.3, 2026). See certificate proof, §4.5.2 and record protection, §5.2.
@@ -321,4 +321,3 @@ Start by identifying the peers on each network hop and finding every point where
 - Web and VPN. Cloudflare edge certificates, Chromium HSTS preload, and OpenVPN 2.6 manual.
 - API controls. OWASP object-level authorization and Stripe idempotency.
 - Workload identity. SPIFFE concepts, SPIRE registration, and SPIFFE Workload API.
-- Review workflow. Kassis et al. (2026), Scientific Agent Skills (DOI).

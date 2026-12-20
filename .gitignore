@@ -13,13 +13,14 @@ compose.override.yml
 docker-compose.override.yaml
 docker-compose.override.yml
 
-# Private keys, certificates, and local secrets
+# Private keys, local certificates, and secrets
 *.key
 *.key.pem
 *-key.pem
 *.pem
 *.crt
 *.csr
+*.srl
 *.der
 *.p7b
 *.p12
@@ -27,6 +28,7 @@ docker-compose.override.yml
 *.jks
 *.keystore
 /implement/secrets/
+/implement/certs/out/
 
 # Backups and database dumps
 *.dump
@@ -60,18 +62,20 @@ build/
 .coverage
 .coverage.*
 htmlcov/
+/report.html
 test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
 .playwright-mcp/
 
-# Local runtime data and temporary files
+# Local runtime data, temporary files, and raw pentest outputs
 *.log
 *.sock
 *.pid
 *.tmp
 /implement/pgdata/
+/implement/pentest-results/raw/
 
 # Editors and OS metadata
 .vscode/

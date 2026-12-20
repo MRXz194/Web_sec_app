@@ -16,7 +16,7 @@ TLS has to give us three things at once. The data must stay secret from anyone l
 
 ![Figure 1. Simplified TLS 1.3 handshake. Messages in { } are already encrypted.](images/figure1_tls13_handshake.png)
 
-*Figure 1. Simplified TLS 1.3 handshake. Messages in { } are already encrypted.*
+*Figure 1. Simplified TLS 1.3 handshake. Messages in { } are already encrypted. (Note: right after ServerHello, HKDF derives the **handshake traffic keys** from the Handshake Secret; final application **session keys** are derived only after the server's `{Finished}` message is included in the transcript.)*
 
 ---
 
@@ -30,7 +30,7 @@ AES (Advanced Encryption Standard) was standardised by NIST in FIPS 197 in 2001,
 
 A block cipher on its own only handles one 128-bit block, so it is always used with a mode of operation. TLS 1.3 only allows AEAD modes (Authenticated Encryption with Associated Data), which encrypt and produce an authentication tag in one go. The common one is AES-GCM, which uses counter mode for encryption and GHASH for a 128-bit tag. It is very fast on modern CPUs because x86 and ARMv8 have dedicated AES instructions (AES-NI). AES-CCM also exists and is mostly used on small embedded devices. The older CBC mode with a separate HMAC is still found in TLS 1.2, but it caused a long list of attacks (BEAST, Lucky 13, POODLE on SSL 3.0, various padding oracles), and TLS 1.3 removed it.
 
-One thing to be careful with in GCM is the nonce. If the same nonce is ever used twice with the same key, an attacker can recover the authentication key and forge messages. TLS avoids this by building the nonce from the record sequence number.
+One thing to be careful with in GCM is the nonce. If the same nonce is ever used twice with the same key, an attacker can recover plaintext differences (via XORing the two ciphertexts, breaking confidentiality) as well as recover the GHASH authentication key and forge messages. TLS 1.3 (RFC 8446 §5.3) and TLS 1.2 ChaCha20-Poly1305 (RFC 7905) prevent this by building the nonce deterministically from the record sequence number, whereas TLS 1.2 AES-GCM (RFC 5288) sends an 8-byte explicit nonce with every record (which implementations must ensure never repeats, typically by setting it to the sequence number).
 
 ### 1.2. ChaCha20
 
@@ -64,9 +64,9 @@ c = m^e mod n          m = c^d mod n
 signature: s = h^d mod n          check: s^e mod n = h
 ```
 
-Here h is the padded hash of the message. In real systems RSA is never used in this raw "textbook" form. Encryption uses OAEP padding, and signatures use PKCS#1 v1.5 or PSS. TLS 1.3 requires RSA-PSS for signatures made during the handshake.
+Here h is the padded hash of the message. In real systems RSA is never used in this raw "textbook" form. Modern general-purpose RSA encryption uses OAEP padding, and signatures use PKCS#1 v1.5 or PSS; TLS 1.3 requires RSA-PSS for signatures made during the handshake.
 
-In TLS 1.2, RSA can also be used directly for key exchange: the client encrypts a pre-master secret with the server's public key. The problem is that this gives no forward secrecy. If someone records the traffic and later gets the server's private key, they can decrypt all of it. This mode was also hit by the Bleichenbacher and ROBOT attacks. TLS 1.3 dropped RSA key exchange completely, and RSA is now used there only for signatures. A 2048-bit key is the minimum today, and 3072 bits is needed for roughly 128-bit security.
+In TLS 1.2, RSA can also be used directly for key exchange (`TLS_RSA_*` suites): the client encrypts a 48-byte pre-master secret with the server's public key using **RSAES-PKCS1-v1_5** padding (not OAEP). Two problems follow from this: first, it gives no forward secrecy—if someone records the traffic and later gets the server's private key, they can decrypt all of it; second, PKCS#1 v1.5 decryption exposes servers to Bleichenbacher and ROBOT padding-oracle attacks. TLS 1.3 dropped RSA key exchange completely, and RSA is now used there only for signatures. A 2048-bit key is the minimum today, and 3072 bits is needed for roughly 128-bit security.
 
 ### 2.2. ECC
 
@@ -299,7 +299,7 @@ During the handshake the server sends its own certificate plus the intermediates
 
 *Figure 2. A typical three-level chain.*
 
-RFC 5280 (Section 6) describes how the chain is validated. For every certificate on the path the client checks that the signature is valid under the issuer's key, that the current date is inside the validity period, and that the issuer name matches the subject of the certificate above. Every intermediate must have CA:TRUE and the keyCertSign key usage, and the chain must not be longer than any pathLenConstraint allows. The leaf must have the serverAuth extended key usage, none of the certificates may be revoked (Section 12), and the chain has to end at a root in the trust store. Separately from the chain, the client also checks that the hostname it connected to matches one of the names in the leaf's SAN (RFC 6125). A chain can be checked by hand with:
+RFC 5280 (Section 6) describes how the chain is validated. For every certificate on the path the client checks that the signature is valid under the issuer's key, that the current date is inside the validity period, and that the issuer name matches the subject of the certificate above. Every intermediate must have CA:TRUE and the keyCertSign key usage, and the chain must not be longer than any pathLenConstraint allows. The leaf must have the serverAuth extended key usage, none of the certificates may be revoked (Section 12), and the chain has to end at a root in the trust store. Separately from the chain, the client also checks that the hostname it connected to matches one of the names in the leaf's SAN (originally RFC 6125, now obsoleted by RFC 9525). A chain can be checked by hand with:
 
 ```bash
 openssl verify -CAfile root.pem -untrusted intermediate.pem leaf.pem
